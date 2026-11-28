@@ -2,22 +2,64 @@
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
-  #moon{position:absolute;inset:0;margin:auto;height:92vh;width:92vh;
-        object-fit:contain;image-rendering:pixelated;
-        transition:opacity 1.5s ease, filter .6s ease}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;color:#ebe1c3;font-family:"DejaVu Sans",sans-serif}
+  #stage{position:absolute;inset:0;transition:filter .8s ease}
+  #moon{position:absolute;left:50%;top:50%;width:84vh;height:84vh;transform:translate(-50%,-50%);transition:opacity 1.5s ease}
+  #sign{position:absolute;top:4vh;right:3vw;font-size:9vh}
+  #clock{position:absolute;bottom:2.5vh;width:100%;text-align:center;font-size:6vh}
+  .pulse{animation:pulse 6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.92}}
 </style></head>
-<body><img id="moon" alt="">
+<body>
+<div id="stage">
+  <canvas id="moon" width="800" height="800"></canvas>
+  <div id="sign"></div>
+  <div id="clock"></div>
+</div>
 <script>
-let key = null;
-const m = document.getElementById("moon");
-async function tick(){
-  try{
-    const d     = await (await fetch("/api/display")).json();
-    if (d.phase_key !== key){ key = d.phase_key; m.src = `/static/phases/${key}.png`; }
-    m.style.opacity = d.brightness > 0 ? 1 : 0;
-    m.style.filter  = `brightness(${d.brightness/100})`;
-  }catch(e){}
+const stage = document.getElementById("stage");
+const canvas = document.getElementById("moon");
+const ctx = canvas.getContext("2d");
+const img = new Image();
+let sig = null;
+
+function paint(tint, fade) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = `rgb(${tint.join(",")})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+  canvas.style.opacity = 1;
 }
-tick(); setInterval(tick, 30000);
+
+async function tick() {
+  try {
+    const d = await (await fetch("/api/display")).json();
+    const colour = d.tint.map(c => Math.round(c * [235,225,195][d.tint.indexOf(c) % 3] / 255));
+    stage.style.color = `rgb(${colour.join(",")})`;
+    stage.style.filter = `brightness(${d.brightness / 100})`;
+    stage.style.opacity = d.brightness > 0 ? 1 : 0;
+    stage.className = d.transition === "pulse" ? "pulse" : "";
+    stage.style.transition = d.transition === "static" ? "none" : "";
+    canvas.style.transition = d.transition === "static" ? "none" : "";
+
+    const s = d.phase_key + "|" + d.tint.join(",");
+    if (s !== sig) {
+      sig = s;
+      if (d.transition !== "static") canvas.style.opacity = 0;
+      img.onload = () => paint(d.tint);
+      img.src = `/static/phases/${d.phase_key}.png`;
+    }
+    document.getElementById("sign").textContent =
+      (d.corner_sign && d.mode !== "moon_only") ? d.sign_symbol : "";
+    document.getElementById("clock").textContent = d.mode === "moon_time" ? d.time : "";
+  } catch (e) { console.error(e); }
+}
+tick();
+setInterval(tick, 5000);
 </script></body></html>

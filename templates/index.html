@@ -314,7 +314,7 @@
       <h2>Brightness & power</h2>
 
       <div class="tog-row">
-        <div><strong>Display on</strong><small>Turn the matrix on or off</small></div>
+        <div><strong>Display on</strong><small><small>Turn the display on or off</small></small></div>
         <button class="switch on" id="powerSwitch" onclick="this.classList.toggle('on'); setPower(this.classList.contains('on'))"></button>
       </div>
 
@@ -409,7 +409,7 @@
         <span style="font-size:.85rem;color:var(--primary);font-weight:700">WiFi ✓</span>
       </div>
       <div class="tog-row">
-        <div><strong>Time sync</strong><small id="timeSyncLabel">RTC · DS3231</small></div>
+        <div><strong>Time sync</strong><small id="timeSyncLabel">System clock</small></div>
         <span style="font-size:.85rem;color:var(--muted)" id="currentTime">—</span>
       </div>
     </div>

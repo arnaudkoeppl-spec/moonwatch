@@ -10,17 +10,29 @@ const api = async (route, data) => {
   return r;
 };
 
+
 let _lastKey = null;
 const _img = new Image();
-function drawMoon(phaseKey) {
-  if (phaseKey === _lastKey) return;
-  _lastKey = phaseKey;
+function _paint(tint) {
   const canvas = document.getElementById("moonCanvas");
   const ctx = canvas.getContext("2d");
-  _img.onload = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(_img, 0, 0, canvas.width, canvas.height);
-  };
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(_img, 0, 0, W, H);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = `rgb(${tint.join(",")})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(_img, 0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+}
+function drawMoon(phaseKey, tint) {
+  const sig = phaseKey + "|" + tint.join(",");
+  if (sig === _lastKey) return;
+  _lastKey = sig;
+  if (_img.complete && _img.src.endsWith(`/${phaseKey}.png`)) { _paint(tint); return; }
+  _img.onload = () => _paint(tint);
   _img.src = `/static/phases/${phaseKey}.png`;
 }
 
@@ -67,7 +79,7 @@ async function loadState(force) {
       document.getElementById("phaseIllum").textContent =
         (d.phase.illumination * 100).toFixed(1) + "% illuminated · " +
         d.phase.age_days.toFixed(1) + " days";
-      drawMoon(d.phase.phase_key);
+      drawMoon(d.phase.phase_key, d.tint);
     }
 
     // Preview reflects real display state
