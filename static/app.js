@@ -6,60 +6,21 @@ const api = (route, data) => fetch(route, {
   body: JSON.stringify(data)
 });
 
-// ── Moon canvas renderer (matches Python terminator logic) ─────────────────
-function drawMoon(illum, angle, palette) {
-  const palettes = {
-    warm_ivory:  { lit:[210,200,170], dark:[12,10,22] },
-    soft_amber:  { lit:[239,180,100], dark:[18,10,5]  },
-    cool_silver: { lit:[210,220,235], dark:[10,12,20] },
-    rose_dusk:   { lit:[230,185,185], dark:[18,10,14] },
-  };
-  const pal    = palettes[palette] || palettes.warm_ivory;
+let _lastKey = null;
+const _img = new Image();
+function drawMoon(phaseKey) {
+  if (phaseKey === _lastKey) return;
+  _lastKey = phaseKey;
   const canvas = document.getElementById("moonCanvas");
-  const ctx    = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  const cx = W/2, cy = H/2, r = W/2 - 4;
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI*2);
-  ctx.fillStyle = "#0d0d1a";
-  ctx.fill();
-  ctx.clip();
-
-  const imgData  = ctx.createImageData(W, H);
-  const termCos  = Math.cos(angle * Math.PI / 180);
-  const waxing   = angle < 0;
-
-  for (let py = 0; py < H; py++) {
-    for (let px = 0; px < W; px++) {
-      const dx = px - cx, dy = py - cy;
-      const dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist > r) continue;
-      const nx = dx/r, ny = dy/r;
-      const latScale = Math.sqrt(Math.max(0, 1 - ny*ny));
-      const termXLat = termCos * latScale;
-      let lit;
-      if (illum > 0.98)      lit = true;
-      else if (illum < 0.02) lit = false;
-      else if (waxing)       lit = nx > -termXLat;
-      else                   lit = nx <  termXLat;
-      const t = Math.min(1, (r - dist) / 6);
-      const c = lit ? pal.lit : pal.dark;
-      const i = (py * W + px) * 4;
-      imgData.data[i]   = Math.round(c[0] * t + c[0]*0.8*(1-t));
-      imgData.data[i+1] = Math.round(c[1] * t + c[1]*0.8*(1-t));
-      imgData.data[i+2] = Math.round(c[2] * t + c[2]*0.8*(1-t));
-      imgData.data[i+3] = 255;
-    }
-  }
-  ctx.putImageData(imgData, 0, 0);
-  ctx.restore();
+  const ctx = canvas.getContext("2d");
+  _img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height);
+                        ctx.drawImage(_img, 0, 0, canvas.width, canvas.height); };
+  _img.src = `/static/phases/${phaseKey}.png`;
 }
 
 // ── Load state from API ─────────────────────────────────────────────────────
 async function loadState() {
+  if (document.activeElement && document.activeElement.type === "range") return;
   const [stateRes, zodiacRes] = await Promise.all([
     fetch("/api/status"),
     fetch("/api/zodiac")
@@ -98,7 +59,7 @@ async function loadState() {
     document.getElementById("phaseIllum").textContent =
       (d.phase.illumination * 100).toFixed(1) + "% illuminated · " +
       d.phase.age_days.toFixed(1) + " days";
-    drawMoon(d.phase.illumination, d.phase.phase_angle, d.palette);
+      drawMoon(d.phase.phase_key);
   }
 
   // Astrology cards
@@ -144,9 +105,6 @@ async function setPalette(palette) {
   document.querySelectorAll("[data-palette]").forEach(b => b.classList.remove("active"));
   document.querySelector(`[data-palette="${palette}"]`).classList.add("active");
   await api("/api/palette", { palette });
-  const stateRes = await fetch("/api/status");
-  const d = await stateRes.json();
-  if (d.phase) drawMoon(d.phase.illumination, d.phase.phase_angle, palette);
 }
 
 async function setDisplayMode(mode) {
@@ -158,11 +116,9 @@ async function setDisplayMode(mode) {
 async function setCornerSign(enabled) { await api("/api/corner-sign", { enabled }); }
 
 async function setAstrology(enabled) {
-  const cfg = await (await fetch("/api/status")).json();
-  cfg.show_astrology = enabled;
-  // persist via a simple brightness call structure — or direct
-  const aSection = document.getElementById("astrologySection");
-  if (aSection) aSection.style.display = enabled ? "block" : "none";
+  await api("/api/astrology", { enabled });
+  const s = document.getElementById("astrologySection");
+  if (s) s.style.display = enabled ? "block" : "none";
 }
 
 async function setTransition(style) { await api("/api/transition", { style }); }
