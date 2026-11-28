@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Moonwatch"/>
+  <title>Moonwatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ff-display: 'Instrument Serif', Georgia, serif;
+      --ff-body:    'Manrope', system-ui, sans-serif;
+      --bg:         #f5f1ea;
+      --surface:    #faf7f2;
+      --surface-2:  #efe9df;
+      --border:     rgba(43,37,29,.11);
+      --text:       #2b251d;
+      --muted:      #7a6f64;
+      --faint:      #a89f94;
+      --primary:    #9d6b2f;
+      --primary-hl: #e8d5ba;
+      --night:      #161310;
+      --night-soft: #1f1a16;
+      --moon-col:   #f4e7bf;
+      --radius:     1.25rem;
+      --shadow:     0 4px 20px rgba(50,38,20,.09);
+      --t:          180ms cubic-bezier(.16,1,.3,1);
+    }
+    [data-theme="dark"] {
+      --bg:         #171513;
+      --surface:    #1e1b18;
+      --surface-2:  #252118;
+      --border:     rgba(244,234,220,.10);
+      --text:       #e7dfd4;
+      --muted:      #b0a698;
+      --faint:      #85796d;
+      --primary:    #d8a25a;
+      --primary-hl: #42301e;
+      --shadow:     0 4px 20px rgba(0,0,0,.30);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+    html { -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: var(--ff-body); font-size: 1rem;
+      color: var(--text); background: var(--bg);
+      min-height: 100dvh; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .page { max-width: 480px; margin: 0 auto; padding: 0 1rem 6rem; }
+
+    /* ── Topbar ─────────────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1rem .75rem; position: sticky; top: 0; z-index: 9;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: .7rem; }
+    .brand-dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle at 36% 34%, #fff4d4 0 30%, var(--moon-col) 31% 100%);
+      box-shadow: inset -6px -5px 12px rgba(0,0,0,.10);
+    }
+    .brand h1 { font-family: var(--ff-display); font-size: 1.55rem; font-weight: 400; }
+    .theme-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 1.1rem; cursor: pointer;
+      display: grid; place-items: center;
+      transition: all var(--t);
+    }
+    .theme-btn:active { transform: scale(.93); }
+
+    /* ── Section label ──────────────────────────────────── */
+    .eyebrow { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: .4rem; }
+
+    /* ── Hero card (display preview) ───────────────────── */
+    .hero-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 1.25rem; margin-bottom: 1rem;
+    }
+    .hero-meta { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; gap: .75rem; }
+    .phase-title { font-family: var(--ff-display); font-size: 2rem; font-weight: 400; line-height: 1.1; }
+    .phase-illum { color: var(--muted); font-size: .85rem; margin-top: .3rem; }
+    .sign-chip {
+      flex-shrink: 0; padding: .55rem .9rem; border-radius: 99px;
+      background: var(--primary-hl); color: var(--primary);
+      font-size: .85rem; font-weight: 700; white-space: nowrap;
+    }
+
+    /* ── Display frame ──────────────────────────────────── */
+    .display-frame {
+      background: linear-gradient(160deg, #3b2c21, #1e160e);
+      border-radius: 1.4rem; padding: .85rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 36px rgba(20,10,4,.28);
+    }
+    .display-inner {
+      position: relative; aspect-ratio: 1; border-radius: 1rem;
+      background: linear-gradient(180deg, var(--night), var(--night-soft));
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .display-inner::after {
+      content:''; position:absolute; inset:0;
+      background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 8px 8px; pointer-events: none;
+    }
+    canvas#moonCanvas { border-radius: 50%; position: relative; z-index: 1; width: 62%; aspect-ratio: 1; }
+    .corner-symbol {
+      position: absolute; top: .85rem; right: .85rem; z-index: 2;
+      width: 2.2rem; height: 2.2rem; border-radius: 50%;
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+      display: grid; place-items: center; font-size: 1.1rem; color: var(--moon-col);
+      backdrop-filter: blur(3px);
+    }
+    .display-footer {
+      display: flex; justify-content: space-between; margin-top: .85rem;
+      font-size: .78rem; color: var(--muted);
+    }
+
+    /* ── Cards ──────────────────────────────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 1.25rem; margin-bottom: 1rem; display: grid; gap: 1rem;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .card h2 { font-family: var(--ff-display); font-size: 1.45rem; font-weight: 400; }
+
+    /* ── Slider ─────────────────────────────────────────── */
+    .slider-wrap { display: grid; gap: .6rem; }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; font-size: .88rem; }
+    .slider-top strong { font-weight: 600; }
+    .slider-top span { color: var(--primary); font-weight: 700; }
+    input[type=range] {
+      width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+      border-radius: 99px; background: var(--surface-2); outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--primary); box-shadow: 0 2px 8px rgba(157,107,47,.35); cursor: pointer;
+    }
+
+    /* ── Segmented ──────────────────────────────────────── */
+    .seg { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .seg button {
+      padding: .7rem 1rem; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font: inherit; font-size: .88rem;
+      cursor: pointer; min-height: 44px; transition: all var(--t);
+    }
+    .seg button.active {
+      background: var(--primary-hl); color: var(--primary);
+      border-color: transparent; font-weight: 700;
+    }
+    .seg button:active { transform: scale(.96); }
+
+    /* ── Toggle row ─────────────────────────────────────── */
+    .tog-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: .9rem 1rem; border-radius: .9rem;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .tog-row div strong { font-size: .95rem; font-weight: 600; }
+    .tog-row div small  { display: block; font-size: .78rem; color: var(--muted); margin-top: .15rem; }
+    .switch {
+      flex-shrink: 0; width: 52px; height: 32px; border-radius: 99px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      position: relative; cursor: pointer; transition: background var(--t);
+    }
+    .switch::after {
+      content:''; position: absolute; top: 3px; left: 3px;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: white; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+      transition: transform var(--t);
+    }
+    .switch.on { background: var(--primary); border-color: transparent; }
+    .switch.on::after { transform: translateX(20px); }
+
+    /* ── Field grid ─────────────────────────────────────── */
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .field {
+      display: grid; gap: .5rem; padding: .9rem;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: .9rem;
+    }
+    .field label { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+    input[type=time], select {
+      min-height: 44px; border-radius: .7rem; border: 1px solid var(--border);
+      background: var(--surface); padding: 0 .75rem;
+      color: var(--text); font: inherit; font-size: .9rem;
+    }
+
+    /* ── Save button ────────────────────────────────────── */
+    .save-btn {
+      width: 100%; min-height: 52px; border-radius: .9rem;
+      border: 1px solid var(--primary); background: transparent;
+      color: var(--primary); font: inherit; font-size: .95rem; font-weight: 600;
+      cursor: pointer; letter-spacing: .04em; transition: all var(--t);
+    }
+    .save-btn:active { background: var(--primary-hl); transform: scale(.98); }
+    .save-btn.saved  { color: #5a9e6f; border-color: #5a9e6f; }
+
+    /* ── Meaning cards ──────────────────────────────────── */
+    .meaning-card {
+      border-radius: .9rem; padding: 1rem;
+      background: color-mix(in srgb, var(--primary-hl) 45%, var(--surface) 55%);
+      border: 1px solid rgba(157,107,47,.13); display: grid; gap: .45rem;
+    }
+    .meaning-card strong { font-size: .95rem; font-weight: 600; }
+    .meaning-card p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── Bottom nav ─────────────────────────────────────── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: .5rem 0 calc(.5rem + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: .25rem;
+      padding: .5rem; font-size: .7rem; color: var(--faint);
+      cursor: pointer; border: none; background: none; font-family: inherit;
+      transition: color var(--t);
+    }
+    .nav-item.active { color: var(--primary); font-weight: 600; }
+    .nav-icon { font-size: 1.35rem; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* ── Status bar ─────────────────────────────────────── */
+    .status-bar {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: .78rem; color: var(--muted); padding: .75rem 0 .25rem;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #79a75f; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(121,167,95,.15); }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>Moonwatch</h1>
+  </div>
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">☽</button>
+</header>
+
+<div class="page">
+
+  <!-- ── TAB: Tonight ─────────────────────────────────────── -->
+  <section class="tab-section active" id="tab-tonight">
+    <div class="status-bar">
+      <span class="status-dot"></span>
+      <span id="statusText">Connecting…</span>
+    </div>
+
+    <article class="hero-card">
+      <div class="hero-meta">
+        <div>
+          <div class="eyebrow">Tonight on your display</div>
+          <div class="phase-title" id="phaseName">—</div>
+          <div class="phase-illum" id="phaseIllum">Loading…</div>
+        </div>
+        <div class="sign-chip" id="signChip">—</div>
+      </div>
+
+      <div class="display-frame">
+        <div class="display-inner">
+          <span class="corner-symbol" id="cornerSymbol">♌</span>
+          <canvas id="moonCanvas" width="200" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="display-footer">
+        <span id="displayModeLabel">Moon + sign</span>
+        <span id="scheduleLabel">Night dim at 22:30</span>
+      </div>
+    </article>
+
+    <section id="astrologySection">
+      <div class="eyebrow" style="padding: 0 .25rem .5rem">Tonight's atmosphere</div>
+      <div class="card" style="gap:.75rem">
+        <div class="meaning-card">
+          <div class="eyebrow">Moon phase</div>
+          <strong id="moonMeaningTitle">—</strong>
+          <p id="moonMeaningShort"></p>
+          <p id="moonMeaningLong" style="margin-top:.25rem;font-style:italic;opacity:.8"></p>
+        </div>
+        <div class="meaning-card">
+          <div class="eyebrow">Zodiac sign</div>
+          <strong id="zodiacTitle">—</strong>
+          <p id="zodiacShort"></p>
+          <p id="zodiacLong" style="margin-top:.25rem;font-style:italic;opacity:.8"></p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ── TAB: Display ─────────────────────────────────────── -->
+  <section class="tab-section" id="tab-display">
+
+    <div class="card">
+      <div class="card-head">
+        <div class="eyebrow" style="margin:0">Light</div>
+      </div>
+      <h2>Brightness & power</h2>
+
+      <div class="tog-row">
+        <div><strong>Display on</strong><small>Turn the matrix on or off</small></div>
+        <button class="switch on" id="powerSwitch" onclick="this.classList.toggle('on'); setPower(this.classList.contains('on'))"></button>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-top"><strong>Brightness</strong><span id="bVal">72%</span></div>
+        <input type="range" id="brightnessSlider" min="0" max="100" value="72"
+          oninput="document.getElementById('bVal').textContent=this.value+'%'"
+          onchange="setBrightness(this.value)"/>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Moon palette</h2>
+      <div class="seg" id="paletteGroup">
+        <button class="active" data-palette="warm_ivory"  onclick="setPalette('warm_ivory')">Warm ivory</button>
+        <button data-palette="soft_amber"   onclick="setPalette('soft_amber')">Soft amber</button>
+        <button data-palette="cool_silver"  onclick="setPalette('cool_silver')">Cool silver</button>
+        <button data-palette="rose_dusk"    onclick="setPalette('rose_dusk')">Rose dusk</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Display mode</h2>
+      <div class="seg" id="modeGroup">
+        <button class="active" data-mode="moon_sign" onclick="setDisplayMode('moon_sign')">Moon + sign</button>
+        <button data-mode="moon_only"  onclick="setDisplayMode('moon_only')">Moon only</button>
+        <button data-mode="moon_time"  onclick="setDisplayMode('moon_time')">Moon + time</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Appearance</h2>
+      <div class="tog-row">
+        <div><strong>Zodiac sign in corner</strong><small>Small symbol on the display</small></div>
+        <button class="switch on" id="cornerSwitch"
+          onclick="this.classList.toggle('on'); setCornerSign(this.classList.contains('on'))"></button>
+      </div>
+      <div class="tog-row">
+        <div><strong>Astrology text in app</strong><small>Meaning cards on the Tonight tab</small></div>
+        <button class="switch on" id="astrologySwitch"
+          onclick="this.classList.toggle('on'); setAstrology(this.classList.contains('on'))"></button>
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-top"><strong>Transition style</strong></div>
+        <select id="transitionSelect" onchange="setTransition(this.value)" style="width:100%">
+          <option value="static">Static</option>
+          <option value="fade" selected>Gentle fade</option>
+          <option value="pulse">Soft pulse</option>
+        </select>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── TAB: Schedule ────────────────────────────────────── -->
+  <section class="tab-section" id="tab-schedule">
+    <div class="card">
+      <h2>Evening dimming</h2>
+      <p style="font-size:.88rem;color:var(--muted)">Automatically dim the display at night and restore it in the morning.</p>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>Night starts</label>
+          <input type="time" id="nightStart" value="22:30"/>
+        </div>
+        <div class="field">
+          <label>Day starts</label>
+          <input type="time" id="dayStart" value="07:00"/>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-top"><strong>Night brightness</strong><span id="nbVal">20%</span></div>
+        <input type="range" id="nightBrightness" min="0" max="60" value="20"
+          oninput="document.getElementById('nbVal').textContent=this.value+'%'"/>
+      </div>
+
+      <button class="save-btn" id="saveBtn" onclick="saveSchedule()">Save schedule</button>
+    </div>
+  </section>
+
+  <!-- ── TAB: System ──────────────────────────────────────── -->
+  <section class="tab-section" id="tab-system">
+    <div class="card">
+      <h2>System</h2>
+      <div class="tog-row">
+        <div><strong>Display</strong><small id="displayStatus">Checking…</small></div>
+        <span class="status-dot"></span>
+      </div>
+      <div class="tog-row">
+        <div><strong>Network</strong><small>moonphase.local</small></div>
+        <span style="font-size:.85rem;color:var(--primary);font-weight:700">WiFi ✓</span>
+      </div>
+      <div class="tog-row">
+        <div><strong>Time sync</strong><small id="timeSyncLabel">RTC · DS3231</small></div>
+        <span style="font-size:.85rem;color:var(--muted)" id="currentTime">—</span>
+      </div>
+    </div>
+  </section>
+
+</div><!-- .page -->
+
+<!-- ── Bottom nav ───────────────────────────────────────── -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="tonight" onclick="switchTab('tonight',this)">
+    <span class="nav-icon">🌙</span>Tonight
+  </button>
+  <button class="nav-item" data-tab="display" onclick="switchTab('display',this)">
+    <span class="nav-icon">✦</span>Display
+  </button>
+  <button class="nav-item" data-tab="schedule" onclick="switchTab('schedule',this)">
+    <span class="nav-icon">⏱</span>Schedule
+  </button>
+  <button class="nav-item" data-tab="system" onclick="switchTab('system',this)">
+    <span class="nav-icon">⚙</span>System
+  </button>
+</nav>
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  btn.classList.add("active");
+}
+
+const themeBtn = document.getElementById("themeBtn");
+themeBtn.addEventListener("click", () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+  themeBtn.textContent = isDark ? "☽" : "☀";
+});
+
+// Sync switch elements with loaded state
+function syncSwitch(id, state) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  state ? el.classList.add("on") : el.classList.remove("on");
+}
+
+// Update system tab clock
+function updateClock() {
+  const el = document.getElementById("currentTime");
+  if (el) el.textContent = new Date().toLocaleTimeString("de-CH", {hour:"2-digit",minute:"2-digit"});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Override loadState from app.js to also sync switches
+const _origLoad = typeof loadState !== "undefined" ? loadState : null;
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>

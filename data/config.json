@@ -1,0 +1,13 @@
+{
+  "brightness": 72,
+  "night_brightness": 20,
+  "on": true,
+  "day_start": "07:00",
+  "night_start": "22:30",
+  "palette": "warm_ivory",
+  "display_mode": "moon_sign",
+  "corner_sign": true,
+  "transition": "fade",
+  "show_astrology": true,
+  "timezone": "Europe/Zurich"
+}

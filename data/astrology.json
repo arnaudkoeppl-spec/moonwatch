@@ -1,0 +1,202 @@
+{
+  "moon_phases": {
+    "new_moon": {
+      "label": "New Moon",
+      "symbol": "🌑",
+      "illumination_range": [
+        0,
+        6.25
+      ],
+      "meaning_short": "A quiet point for intention and reset.",
+      "meaning_long": "The new moon marks the beginning of the lunar cycle — a natural pause before visible movement begins. It is often read as a time for planting seeds of intention, turning inward, and releasing what no longer belongs. Rest is not delay here; it is preparation.",
+      "tone": "Still. Inward. Fertile."
+    },
+    "waxing_crescent": {
+      "label": "Waxing Crescent",
+      "symbol": "🌒",
+      "illumination_range": [
+        6.25,
+        31.25
+      ],
+      "meaning_short": "Early momentum and tentative first steps.",
+      "meaning_long": "The waxing crescent carries the energy of a first attempt — fragile but deliberate. Intentions set at the new moon begin to take shape here. This is a phase for curiosity, small actions, and willingness to begin without certainty of the outcome.",
+      "tone": "Curious. Tender. Beginning."
+    },
+    "first_quarter": {
+      "label": "First Quarter",
+      "symbol": "🌓",
+      "illumination_range": [
+        31.25,
+        43.75
+      ],
+      "meaning_short": "A decisive moment — act or adjust.",
+      "meaning_long": "The first quarter is a phase of tension and decision. Half the moon is lit, half still in shadow — a balance point that asks for commitment. Challenges surface now not as obstacles but as clarifying forces. What you choose here shapes the rest of the cycle.",
+      "tone": "Decisive. Active. Testing."
+    },
+    "waxing_gibbous": {
+      "label": "Waxing Gibbous",
+      "symbol": "🌔",
+      "illumination_range": [
+        43.75,
+        56.25
+      ],
+      "meaning_short": "Refinement and building trust in the process.",
+      "meaning_long": "The waxing gibbous is a phase of adjustment and patience. The goal is visible now but not yet reached. This is the time to refine rather than rush — to stay with what is already unfolding, notice what needs correction, and trust that the momentum is already there.",
+      "tone": "Patient. Attentive. Almost."
+    },
+    "full_moon": {
+      "label": "Full Moon",
+      "symbol": "🌕",
+      "illumination_range": [
+        56.25,
+        68.75
+      ],
+      "meaning_short": "Illumination, culmination, and heightened feeling.",
+      "meaning_long": "The full moon is the peak of the cycle — a moment of visibility and completion. What was planted at the new moon reaches its fullest expression. Emotions run closer to the surface, clarity arrives unbidden, and the things we have been carrying become harder to ignore. Release is as natural as celebration here.",
+      "tone": "Bright. Emotional. Complete."
+    },
+    "waning_gibbous": {
+      "label": "Waning Gibbous",
+      "symbol": "🌖",
+      "illumination_range": [
+        68.75,
+        81.25
+      ],
+      "meaning_short": "Gratitude, sharing, and beginning to let go.",
+      "meaning_long": "After the peak, the waning gibbous invites reflection on what was gained. This is a phase of generosity — sharing insight, expressing gratitude, and beginning the gradual process of release. The energy is still full but now moving outward rather than accumulating.",
+      "tone": "Generous. Reflective. Outward."
+    },
+    "third_quarter": {
+      "label": "Third Quarter",
+      "symbol": "🌗",
+      "illumination_range": [
+        81.25,
+        93.75
+      ],
+      "meaning_short": "Release, forgiveness, and honest endings.",
+      "meaning_long": "The third quarter mirrors the first — another half-light, another decision point. But where the first quarter asked what to build, this one asks what to release. Old patterns, outdated commitments, and things held too tightly come into focus. Letting go here is not loss; it is honesty.",
+      "tone": "Honest. Releasing. Turning."
+    },
+    "waning_crescent": {
+      "label": "Waning Crescent",
+      "symbol": "🌘",
+      "illumination_range": [
+        93.75,
+        100
+      ],
+      "meaning_short": "Rest, surrender, and quiet before renewal.",
+      "meaning_long": "The waning crescent is the last exhale of the cycle. The moon retreats toward darkness and asks only for rest. Surrendering effort here is not passivity — it is wisdom. What could not be finished will return in the next cycle. For now, the deepest work is simply allowing.",
+      "tone": "Quiet. Surrendering. Resting."
+    }
+  },
+  "zodiac_signs": {
+    "aries": {
+      "label": "Aries",
+      "symbol": "♈",
+      "unicode": "♈",
+      "dates": "Mar 21 – Apr 19",
+      "element": "Fire",
+      "meaning_short": "Direct, initiating, and bold.",
+      "meaning_long": "Aries energy moves first and asks questions later. When the moon passes through this sign it adds urgency, directness, and a willingness to act without a complete plan. Impulses are stronger here — both the creative kind and the reactive kind. Use the energy, but watch the edges."
+    },
+    "taurus": {
+      "label": "Taurus",
+      "symbol": "♉",
+      "unicode": "♉",
+      "dates": "Apr 20 – May 20",
+      "element": "Earth",
+      "meaning_short": "Grounded, sensory, and patient.",
+      "meaning_long": "Taurus energy slows things to a beautiful pace. The moon in Taurus draws attention to comfort, beauty, and the physical world — food, texture, stillness, and the pleasure of staying put. This is one of the most stabilising moon placements, good for rest and for appreciating what already exists."
+    },
+    "gemini": {
+      "label": "Gemini",
+      "symbol": "♊",
+      "unicode": "♊",
+      "dates": "May 21 – Jun 20",
+      "element": "Air",
+      "meaning_short": "Curious, communicative, and quick.",
+      "meaning_long": "Gemini energy is restless in the most productive sense. The moon here sharpens curiosity, speeds up thought, and makes conversation feel easy and alive. Ideas multiply quickly, attention moves fluidly, and everything feels a little more interesting than usual. Good for writing, talking, and making connections."
+    },
+    "cancer": {
+      "label": "Cancer",
+      "symbol": "♋",
+      "unicode": "♋",
+      "dates": "Jun 21 – Jul 22",
+      "element": "Water",
+      "meaning_short": "Nurturing, emotional, and home-oriented.",
+      "meaning_long": "Cancer is the moon's home sign, so lunar energy here is at its most instinctive and feeling-based. Sensitivity deepens, the pull toward home and close relationships strengthens, and the emotional world becomes more vivid. This is a good time for care — of others and of yourself."
+    },
+    "leo": {
+      "label": "Leo",
+      "symbol": "♌",
+      "unicode": "♌",
+      "dates": "Jul 23 – Aug 22",
+      "element": "Fire",
+      "meaning_short": "Warm, expressive, and radiant.",
+      "meaning_long": "Leo energy adds warmth, visibility, and a natural desire to be seen and appreciated. The moon in Leo invites self-expression without apology — creativity, generosity, and presence. There is a performance quality to this placement, but at its best it is genuine warmth rather than show."
+    },
+    "virgo": {
+      "label": "Virgo",
+      "symbol": "♍",
+      "unicode": "♍",
+      "dates": "Aug 23 – Sep 22",
+      "element": "Earth",
+      "meaning_short": "Precise, practical, and quietly devoted.",
+      "meaning_long": "Virgo energy brings a desire to improve, organise, and serve. The moon here sharpens attention to detail and makes the small things feel meaningful. This is a good time for refining work, building habits, or taking care of practical matters that have been quietly waiting."
+    },
+    "libra": {
+      "label": "Libra",
+      "symbol": "♎",
+      "unicode": "♎",
+      "dates": "Sep 23 – Oct 22",
+      "element": "Air",
+      "meaning_short": "Balanced, relational, and attuned to beauty.",
+      "meaning_long": "Libra energy seeks harmony, fairness, and aesthetic pleasure. The moon here makes relationships feel more central, decisions feel more weighted, and beauty more noticeable. This is a good time for diplomacy, collaboration, and appreciating the world's more graceful qualities."
+    },
+    "scorpio": {
+      "label": "Scorpio",
+      "symbol": "♏",
+      "unicode": "♏",
+      "dates": "Oct 23 – Nov 21",
+      "element": "Water",
+      "meaning_short": "Deep, perceptive, and transformative.",
+      "meaning_long": "Scorpio energy goes beneath the surface. The moon here intensifies feeling, sharpens perception of what is hidden, and brings depth to even ordinary moments. This is not a comfortable placement, but it is an honest one — whatever has been avoided tends to surface now."
+    },
+    "sagittarius": {
+      "label": "Sagittarius",
+      "symbol": "♐",
+      "unicode": "♐",
+      "dates": "Nov 22 – Dec 21",
+      "element": "Fire",
+      "meaning_short": "Expansive, philosophical, and freedom-seeking.",
+      "meaning_long": "Sagittarius energy is restless in a joyful direction — it wants horizons, ideas, and a sense that the world is larger than yesterday. The moon here lifts the spirit and makes optimism feel natural. Good for travel, learning, big-picture thinking, and remembering why things matter."
+    },
+    "capricorn": {
+      "label": "Capricorn",
+      "symbol": "♑",
+      "unicode": "♑",
+      "dates": "Dec 22 – Jan 19",
+      "element": "Earth",
+      "meaning_short": "Disciplined, ambitious, and quietly resilient.",
+      "meaning_long": "Capricorn energy is understated and serious in a productive way. The moon here favours structure, long-term thinking, and steady work over quick results. Emotions are processed through action rather than expression. A good time for planning, discipline, and building something that lasts."
+    },
+    "aquarius": {
+      "label": "Aquarius",
+      "symbol": "♒",
+      "unicode": "♒",
+      "dates": "Jan 20 – Feb 18",
+      "element": "Air",
+      "meaning_short": "Independent, innovative, and community-minded.",
+      "meaning_long": "Aquarius energy steps back from the personal to see the broader picture. The moon here values originality, independence, and collective wellbeing over individual comfort. Emotional detachment is possible — not coldness, but a wider view. Good for thinking outside patterns and connecting over shared ideas."
+    },
+    "pisces": {
+      "label": "Pisces",
+      "symbol": "♓",
+      "unicode": "♓",
+      "dates": "Feb 19 – Mar 20",
+      "element": "Water",
+      "meaning_short": "Dreamy, empathic, and quietly boundless.",
+      "meaning_long": "Pisces energy dissolves edges — between self and other, between feeling and imagination. The moon here heightens empathy, creativity, and the sense that everything is connected. Boundaries soften, which can feel like openness or like overwhelm depending on the day. Rest, art, and solitude all work well now."
+    }
+  }
+}

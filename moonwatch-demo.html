@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moonwatch Warm Observatory Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body: 'Manrope', system-ui, sans-serif;
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem;
+      --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --radius-sm: 0.5rem; --radius-md: 0.8rem; --radius-lg: 1.2rem; --radius-xl: 1.6rem; --radius-full: 9999px;
+      --color-bg: #f6f2eb;
+      --color-surface: #fbf8f3;
+      --color-surface-2: #f1ebe2;
+      --color-surface-offset: #e9dfd2;
+      --color-border: rgba(43, 37, 29, 0.12);
+      --color-text: #2b251d;
+      --color-text-muted: #6f665c;
+      --color-text-faint: #9f9487;
+      --color-text-inverse: #f9f6f1;
+      --color-primary: #9d6b2f;
+      --color-primary-hover: #835723;
+      --color-primary-highlight: #ead8bf;
+      --color-night: #171a22;
+      --color-night-soft: #212633;
+      --color-moon: #f4e7bf;
+      --color-moon-shadow: #8c7c5b;
+      --shadow-sm: 0 1px 2px rgba(50, 38, 20, 0.06);
+      --shadow-md: 0 6px 24px rgba(50, 38, 20, 0.08);
+      --shadow-lg: 0 18px 40px rgba(50, 38, 20, 0.12);
+      --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="dark"] {
+      --color-bg: #171513;
+      --color-surface: #1f1b18;
+      --color-surface-2: #26211d;
+      --color-surface-offset: #302922;
+      --color-border: rgba(244, 234, 220, 0.12);
+      --color-text: #e7dfd4;
+      --color-text-muted: #b1a698;
+      --color-text-faint: #85796d;
+      --color-text-inverse: #201b17;
+      --color-primary: #d8a25a;
+      --color-primary-hover: #e0b677;
+      --color-primary-highlight: #43311f;
+      --color-night: #0d1016;
+      --color-night-soft: #171c27;
+      --color-moon: #f3ddb0;
+      --color-moon-shadow: #6e624c;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.22);
+      --shadow-md: 0 6px 24px rgba(0,0,0,0.28);
+      --shadow-lg: 0 18px 40px rgba(0,0,0,0.36);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    body {
+      min-height: 100vh;
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      color: var(--color-text);
+      background:
+        radial-gradient(circle at top, rgba(217,162,90,0.10), transparent 28%),
+        linear-gradient(180deg, var(--color-bg), color-mix(in srgb, var(--color-bg) 78%, #fff 22%));
+      padding: var(--space-4);
+    }
+    button, input, select { font: inherit; }
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-4);
+    }
+    .topbar, .panel, .preview-card, .bottom-bar {
+      background: color-mix(in srgb, var(--color-surface) 92%, white 8%);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4) var(--space-5);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: var(--space-4);
+      z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: var(--space-3); }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--color-moon) 0 35%, var(--color-primary-highlight) 36% 100%);
+      box-shadow: inset -8px -8px 18px rgba(0,0,0,0.08);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    .eyebrow { font-size: var(--text-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+    .brand h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 400; }
+    .actions { display: flex; gap: var(--space-2); align-items: center; }
+    .icon-btn, .pill-btn {
+      border: 1px solid var(--color-border);
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-radius: var(--radius-full);
+      min-height: 44px;
+      padding: 0 var(--space-4);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .icon-btn:hover, .pill-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .shell {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: var(--space-4);
+    }
+    .left, .right { display: grid; gap: var(--space-4); }
+    .preview-card { padding: var(--space-5); }
+    .preview-meta { display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--space-4); gap: var(--space-4); }
+    .phase-title { font-family: var(--font-display); font-size: clamp(2rem, 2vw + 1rem, 3.5rem); font-weight: 400; }
+    .phase-sub { color: var(--color-text-muted); max-width: 35ch; }
+    .sign-chip {
+      display:inline-flex; align-items:center; gap: .55rem; padding: .65rem 1rem;
+      border-radius: var(--radius-full); background: var(--color-primary-highlight); color: var(--color-primary);
+      font-size: var(--text-sm); font-weight: 700;
+    }
+    .display-frame {
+      background: linear-gradient(180deg, #3b2c21, #251b14);
+      border-radius: 1.8rem;
+      padding: 1rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 50px rgba(32,18,8,0.24);
+    }
+    .display-inner {
+      position: relative;
+      aspect-ratio: 1;
+      width: min(100%, 520px);
+      margin: 0 auto;
+      border-radius: 1.25rem;
+      padding: 1rem;
+      background: linear-gradient(180deg, var(--color-night), var(--color-night-soft));
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .display-inner::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 8px 8px;
+      pointer-events: none;
+      opacity: .35;
+    }
+    .moon {
+      width: 62%; aspect-ratio: 1; border-radius: 50%; position: relative;
+      background: radial-gradient(circle at 38% 34%, #fff4d4 0 16%, var(--color-moon) 17% 56%, #dfcca0 57% 100%);
+      box-shadow: 0 0 70px rgba(244,231,191,.13), inset -18px -12px 20px rgba(94,76,32,.18);
+      overflow: hidden;
+    }
+    .moon::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 34% 36%, rgba(120,100,70,.18) 0 6%, transparent 7%),
+        radial-gradient(circle at 63% 28%, rgba(120,100,70,.14) 0 5%, transparent 6%),
+        radial-gradient(circle at 52% 64%, rgba(120,100,70,.12) 0 7%, transparent 8%),
+        radial-gradient(circle at 72% 58%, rgba(120,100,70,.11) 0 4%, transparent 5%);
+      opacity: .9;
+    }
+    .moon-shadow {
+      position: absolute; top: 0; right: 0; width: 53%; height: 100%;
+      background: linear-gradient(180deg, rgba(19,23,33,.72), rgba(19,23,33,.93));
+      border-top-right-radius: 50%; border-bottom-right-radius: 50%;
+      box-shadow: -8px 0 22px rgba(0,0,0,.25);
+    }
+    .astro-corner {
+      position:absolute; top: 1rem; right: 1rem;
+      width: 2.5rem; height: 2.5rem; border-radius: 50%;
+      background: rgba(255,255,255,.07); color: var(--color-moon);
+      display:grid; place-items:center; font-size: 1.3rem; backdrop-filter: blur(3px);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .display-caption {
+      display:flex; justify-content:space-between; align-items:center; margin-top: var(--space-4);
+      color: var(--color-text-muted); font-size: var(--text-sm);
+    }
+    .stat-row {
+      display:grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-4);
+    }
+    .stat {
+      background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4);
+    }
+    .stat-label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--color-text-muted); margin-bottom: .35rem; }
+    .stat-value { font-size: var(--text-lg); font-weight: 700; }
+    .panel { padding: var(--space-5); display:grid; gap: var(--space-4); }
+    .panel h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; }
+    .panel-head { display:flex; justify-content:space-between; align-items:end; gap: var(--space-4); }
+    .muted { color: var(--color-text-muted); }
+    .slider-wrap { display:grid; gap: .7rem; }
+    .slider-top { display:flex; justify-content:space-between; align-items:center; font-size: var(--text-sm); }
+    input[type="range"] { width: 100%; accent-color: var(--color-primary); }
+    .segmented { display:flex; flex-wrap:wrap; gap: .6rem; }
+    .segmented button {
+      padding: .75rem 1rem; border-radius: var(--radius-full); border:1px solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text-muted); min-height: 44px;
+    }
+    .segmented button.active { background: var(--color-primary-highlight); color: var(--color-primary); border-color: transparent; font-weight: 700; }
+    .field-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+    .field {
+      display:grid; gap:.55rem; padding: var(--space-4);
+      border:1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2);
+    }
+    label { font-size: var(--text-sm); font-weight: 600; }
+    input[type="time"], select {
+      min-height: 44px; border-radius: .85rem; border: 1px solid var(--color-border);
+      background: var(--color-surface); padding: 0 .85rem; color: var(--color-text);
+    }
+    .toggle-row {
+      display:flex; justify-content:space-between; align-items:center; gap: var(--space-4);
+      padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface-2); border:1px solid var(--color-border);
+    }
+    .switch {
+      width: 52px; height: 32px; background: var(--color-surface-offset); border-radius: var(--radius-full); position:relative; cursor:pointer;
+      border: 1px solid var(--color-border);
+    }
+    .switch::after {
+      content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; background: white; border-radius:50%; transition: all var(--transition); box-shadow: var(--shadow-sm);
+    }
+    .switch.on { background: var(--color-primary); }
+    .switch.on::after { left: 23px; }
+    .meaning-card {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-highlight) 55%, var(--color-surface) 45%), var(--color-surface));
+      border-radius: var(--radius-lg); padding: var(--space-4); border: 1px solid rgba(157,107,47,.14);
+      display:grid; gap: .55rem;
+    }
+    .bottom-bar {
+      padding: var(--space-4) var(--space-5);
+      display:flex; justify-content:space-between; align-items:center; gap: var(--space-4);
+      color: var(--color-text-muted);
+    }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #79a75f; box-shadow: 0 0 0 6px rgba(121,167,95,.12); }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .stat-row, .field-grid { grid-template-columns: 1fr; }
+      .preview-meta, .bottom-bar, .topbar { align-items:flex-start; flex-direction: column; }
+      .actions { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="eyebrow">Warm observatory</div>
+          <h1>Moonwatch</h1>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="pill-btn">Live display on</button>
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">Toggle theme</button>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="left">
+        <article class="preview-card">
+          <div class="preview-meta">
+            <div>
+              <div class="eyebrow">Tonight on your display</div>
+              <div class="phase-title">Waxing Gibbous</div>
+              <p class="phase-sub">A gathering phase for momentum, refinement, and visible growth. Best for shaping ideas that have already begun.</p>
+            </div>
+            <div class="sign-chip"><span aria-hidden="true">♌</span> Leo influence</div>
+          </div>
+
+          <div class="display-frame">
+            <div class="display-inner">
+              <div class="astro-corner" title="Leo">♌</div>
+              <div class="moon" aria-label="Waxing gibbous moon preview">
+                <div class="moon-shadow"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="display-caption">
+            <span>Display mode: Moon + zodiac sign</span>
+            <span>Night dimming starts at 22:30</span>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat">
+              <div class="stat-label">Brightness</div>
+              <div class="stat-value" id="brightnessValue">72%</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Moon palette</div>
+              <div class="stat-value" id="paletteLabel">Warm ivory</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Transition</div>
+              <div class="stat-value" id="transitionLabel">Gentle fade</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Astrology layer</div>
+              <h2>Tonight's atmosphere</h2>
+            </div>
+            <p class="muted">Static JSON-backed text for the web app only.</p>
+          </div>
+          <div class="meaning-card">
+            <div class="eyebrow">Moon phase meaning</div>
+            <strong>Waxing Gibbous — preparation and trust.</strong>
+            <p class="muted">This is a phase for adjusting details, strengthening intent, and staying with what is already unfolding instead of starting something entirely new.</p>
+          </div>
+          <div class="meaning-card">
+            <div class="eyebrow">Current sign</div>
+            <strong>Leo — expression, warmth, and visibility.</strong>
+            <p class="muted">Tonight's sign adds a social and expressive tone. It supports confidence, presentation, and being seen with generosity rather than force.</p>
+          </div>
+        </article>
+      </section>
+
+      <aside class="right">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Display</div>
+              <h2>Light & mood</h2>
+            </div>
+            <p class="muted">Keep color presets curated, not fully RGB.</p>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-top">
+              <label for="brightness">Brightness</label>
+              <span id="brightnessMirror">72%</span>
+            </div>
+            <input id="brightness" type="range" min="0" max="100" value="72" />
+          </div>
+
+          <div>
+            <div class="slider-top" style="margin-bottom:.7rem;">
+              <label>Moon palette</label>
+              <span class="muted">Curated presets</span>
+            </div>
+            <div class="segmented" id="paletteGroup">
+              <button class="active" data-palette="Warm ivory">Warm ivory</button>
+              <button data-palette="Soft amber">Soft amber</button>
+              <button data-palette="Cool silver">Cool silver</button>
+              <button data-palette="Rose dusk">Rose dusk</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="slider-top" style="margin-bottom:.7rem;">
+              <label>Display mode</label>
+              <span class="muted">What appears on the matrix</span>
+            </div>
+            <div class="segmented">
+              <button class="active">Moon + sign</button>
+              <button>Moon only</button>
+              <button>Moon + time</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Schedule</div>
+              <h2>Evening dimming</h2>
+            </div>
+            <p class="muted">Gentle nighttime behavior for shelf or bedside use.</p>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="nightStart">Night mode starts</label>
+              <input id="nightStart" type="time" value="22:30" />
+            </div>
+            <div class="field">
+              <label for="dayStart">Day mode starts</label>
+              <input id="dayStart" type="time" value="07:00" />
+            </div>
+            <div class="field">
+              <label for="nightBrightness">Night brightness</label>
+              <select id="nightBrightness">
+                <option>10%</option>
+                <option selected>20%</option>
+                <option>30%</option>
+                <option>40%</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="transition">Transition style</label>
+              <select id="transition">
+                <option>Static</option>
+                <option selected>Gentle fade</option>
+                <option>Soft pulse</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Appearance</div>
+              <h2>Display details</h2>
+            </div>
+            <p class="muted">Small choices that shape the overall object.</p>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Show zodiac sign in corner</strong>
+              <div class="muted">A tiny symbol on the matrix, kept subtle.</div>
+            </div>
+            <button class="switch on" id="cornerSwitch" aria-label="Toggle zodiac corner sign"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Show astrology meanings in web app</strong>
+              <div class="muted">Uses local JSON content, no live API required.</div>
+            </div>
+            <button class="switch on" aria-label="Toggle astrology text"></button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      <div style="display:flex; align-items:center; gap:.8rem;">
+        <span class="status-dot"></span>
+        <span>Connected to Moonwatch display · Last sync 12:22</span>
+      </div>
+      <div>Demo concept for local preview in VS Code</div>
+    </footer>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    const brightness = document.getElementById('brightness');
+    const brightnessMirror = document.getElementById('brightnessMirror');
+    const brightnessValue = document.getElementById('brightnessValue');
+    brightness.addEventListener('input', () => {
+      const value = `${brightness.value}%`;
+      brightnessMirror.textContent = value;
+      brightnessValue.textContent = value;
+    });
+
+    const paletteGroup = document.getElementById('paletteGroup');
+    const paletteLabel = document.getElementById('paletteLabel');
+    const moon = document.querySelector('.moon');
+    const astroCorner = document.querySelector('.astro-corner');
+    const palettes = {
+      'Warm ivory': { moon: '#f4e7bf', shadow: '#8c7c5b', glow: 'rgba(244,231,191,.13)', sign: '#f4e7bf' },
+      'Soft amber': { moon: '#efcd8e', shadow: '#866140', glow: 'rgba(239,205,142,.16)', sign: '#efcd8e' },
+      'Cool silver': { moon: '#dce3ef', shadow: '#72829a', glow: 'rgba(220,227,239,.13)', sign: '#dce3ef' },
+      'Rose dusk': { moon: '#e8c8c8', shadow: '#8d6767', glow: 'rgba(232,200,200,.14)', sign: '#e8c8c8' }
+    };
+    paletteGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-palette]');
+      if (!btn) return;
+      [...paletteGroup.querySelectorAll('button')].forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const palette = palettes[btn.dataset.palette];
+      paletteLabel.textContent = btn.dataset.palette;
+      document.documentElement.style.setProperty('--color-moon', palette.moon);
+      document.documentElement.style.setProperty('--color-moon-shadow', palette.shadow);
+      moon.style.boxShadow = `0 0 70px ${palette.glow}, inset -18px -12px 20px rgba(94,76,32,.18)`;
+      astroCorner.style.color = palette.sign;
+    });
+
+    const cornerSwitch = document.getElementById('cornerSwitch');
+    cornerSwitch.addEventListener('click', () => {
+      cornerSwitch.classList.toggle('on');
+      astroCorner.style.display = cornerSwitch.classList.contains('on') ? 'grid' : 'none';
+    });
+
+    const transitionSelect = document.getElementById('transition');
+    const transitionLabel = document.getElementById('transitionLabel');
+    transitionSelect.addEventListener('change', () => {
+      transitionLabel.textContent = transitionSelect.value;
+    });
+  </script>
+</body>
+</html>
