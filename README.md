@@ -1,6 +1,6 @@
 # Moon Phase Watch
 
-A 64×64 RGB LED matrix moon phase display running on a Raspberry Pi Zero 2W,
+A 7inch moon phase display running on a Raspberry Pi Zero 2W,
 controllable via a smartphone web app at **http://moonphase.local**.
 
 ---
@@ -9,30 +9,8 @@ controllable via a smartphone web app at **http://moonphase.local**.
 
 | Part | Notes |
 |------|-------|
-| Raspberry Pi Zero 2W (with header) | Must be the 2W for WiFi |
-| P3 64×64 RGB LED matrix | 192×192 mm PCB |
-| HUB75 RGB Matrix Bonnet | Plugs onto the 40-pin GPIO header |
-| DS3231 RTC module | Keeps time without internet |
-| SanDisk 32GB microSD (Class 10/A1) | OS + project |
-| Dupont F-F jumper wires | 4 wires for the RTC (VCC/GND/SDA/SCL) |
-
+| Raspberry Pi Zero 2W (with header) | Must be the 2W for WiFi | many changes (to be added)
 Power via any USB-C → micro-USB cable + 5V/2A charger.
-
----
-
-## Wiring
-
-### Matrix Bonnet → Pi Zero 2W
-The Bonnet plugs directly onto the 40-pin GPIO header. Connect the HUB75
-ribbon cable from the Bonnet's IDC port to the matrix.
-
-### DS3231 RTC → Bonnet passthrough pins
-| RTC pin | Pi GPIO | Bonnet passthrough |
-|---------|---------|---------------------|
-| VCC     | Pin 1   | 3.3V                |
-| GND     | Pin 6   | GND                 |
-| SDA     | Pin 3   | GPIO 2 (I2C SDA)    |
-| SCL     | Pin 5   | GPIO 3 (I2C SCL)    |
 
 ---
 
@@ -85,26 +63,9 @@ Open **http://moonphase.local** in Safari or Chrome (same WiFi network).
 
 Settings survive reboots (stored in `config.json`).
 
----
+--- 
 
-## Customising the pixel art
 
-All visual parameters are at the top of `moon_renderer.py`:
-
-```python
-MOON_LIT    = (210, 200, 170)   # warm ivory — lit surface colour
-MOON_DARK   = ( 12,  10,  22)   # deep navy  — unlit side
-CRATER_LIT  = (170, 162, 132)   # craters on lit side
-CRATER_DARK = ( 20,  18,  32)   # craters on dark side
-LIMB_FADE   = 6                 # px of limb darkening at edge
-
-CRATERS = [
-    (-0.35, -0.20, 0.07),       # (norm_x, norm_y, norm_radius)
-    ...
-]
-```
-
-Preview changes instantly on your laptop without any Pi:
 
 ```bash
 pip3 install pillow ephem

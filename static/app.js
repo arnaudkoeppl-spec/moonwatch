@@ -21,64 +21,73 @@ function drawMoon(phaseKey) {
 // ── Load state from API ─────────────────────────────────────────────────────
 async function loadState() {
   if (document.activeElement && document.activeElement.type === "range") return;
-  const [stateRes, zodiacRes] = await Promise.all([
-    fetch("/api/status"),
-    fetch("/api/zodiac")
-  ]);
-  const d = await stateRes.json();
-  const z = await zodiacRes.json();
+  try {
+    const [stateRes, zodiacRes] = await Promise.all([
+      fetch("/api/status"),
+      fetch("/api/zodiac")
+    ]);
+    if (!stateRes.ok || !zodiacRes.ok) throw new Error("API error " + stateRes.status + "/" + zodiacRes.status);
+    const d = await stateRes.json();
+    const z = await zodiacRes.json();
 
-  // Controls
-  document.getElementById("powerToggle").checked      = d.on;
-  document.getElementById("brightnessSlider").value   = d.brightness;
-  document.getElementById("bVal").textContent         = d.brightness + "%";
-  document.getElementById("nightStart").value         = d.night_start || "22:30";
-  document.getElementById("dayStart").value           = d.day_start   || "07:00";
-  document.getElementById("nightBrightness").value    = d.night_brightness || 20;
-  document.getElementById("nbVal").textContent        = (d.night_brightness || 20) + "%";
-  document.getElementById("cornerToggle").checked     = d.corner_sign;
-  document.getElementById("astrologyToggle").checked  = d.show_astrology;
+    // Controls
+    syncSwitch("powerSwitch", d.on);
+    syncSwitch("cornerSwitch", d.corner_sign);
+    syncSwitch("astrologySwitch", d.show_astrology);
+    document.getElementById("brightnessSlider").value = d.brightness;
+    document.getElementById("bVal").textContent       = d.brightness + "%";
+    document.getElementById("nightStart").value       = d.night_start || "22:30";
+    document.getElementById("dayStart").value         = d.day_start   || "07:00";
+    document.getElementById("nightBrightness").value  = d.night_brightness || 20;
+    document.getElementById("nbVal").textContent      = (d.night_brightness || 20) + "%";
 
-  // Palette
-  document.querySelectorAll("[data-palette]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.palette === d.palette);
-  });
+    // Palette
+    document.querySelectorAll("[data-palette]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.palette === d.palette);
+    });
 
-  // Display mode
-  document.querySelectorAll("[data-mode]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.mode === d.display_mode);
-  });
+    // Display mode
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === d.display_mode);
+    });
 
-  // Transition
-  const tSel = document.getElementById("transitionSelect");
-  if (tSel) tSel.value = d.transition || "fade";
+    // Transition
+    const tSel = document.getElementById("transitionSelect");
+    if (tSel) tSel.value = d.transition || "fade";
 
-  // Phase
-  if (d.phase) {
-    document.getElementById("phaseName").textContent  = d.phase.phase_name || "—";
-    document.getElementById("phaseIllum").textContent =
-      (d.phase.illumination * 100).toFixed(1) + "% illuminated · " +
-      d.phase.age_days.toFixed(1) + " days";
+    // Phase
+    if (d.phase) {
+      document.getElementById("phaseName").textContent  = d.phase.phase_name || "—";
+      document.getElementById("phaseIllum").textContent =
+        (d.phase.illumination * 100).toFixed(1) + "% illuminated · " +
+        d.phase.age_days.toFixed(1) + " days";
       drawMoon(d.phase.phase_key);
-  }
+    }
 
-  // Astrology cards
-  if (z.moon_phase) {
-    document.getElementById("moonMeaningTitle").textContent  = (z.moon_phase.label || "") + " — " + (z.moon_phase.tone || "");
-    document.getElementById("moonMeaningShort").textContent  = z.moon_phase.meaning_short || "";
-    document.getElementById("moonMeaningLong").textContent   = z.moon_phase.meaning_long  || "";
-  }
-  if (z.zodiac) {
-    document.getElementById("signChip").textContent         = z.zodiac.symbol + " " + z.zodiac.label;
-    document.getElementById("zodiacTitle").textContent      = z.zodiac.label + " · " + z.zodiac.element;
-    document.getElementById("zodiacShort").textContent      = z.zodiac.meaning_short || "";
-    document.getElementById("zodiacLong").textContent       = z.zodiac.meaning_long  || "";
-    document.getElementById("cornerSymbol").textContent     = z.zodiac.symbol;
-  }
+    // Astrology cards
+    if (z.moon_phase) {
+      document.getElementById("moonMeaningTitle").textContent = (z.moon_phase.label || "") + " — " + (z.moon_phase.tone || "");
+      document.getElementById("moonMeaningShort").textContent = z.moon_phase.meaning_short || "";
+      document.getElementById("moonMeaningLong").textContent  = z.moon_phase.meaning_long  || "";
+    }
+    if (z.zodiac) {
+      document.getElementById("signChip").textContent     = z.zodiac.symbol + " " + z.zodiac.label;
+      document.getElementById("zodiacTitle").textContent  = z.zodiac.label + " · " + z.zodiac.element;
+      document.getElementById("zodiacShort").textContent  = z.zodiac.meaning_short || "";
+      document.getElementById("zodiacLong").textContent   = z.zodiac.meaning_long  || "";
+      document.getElementById("cornerSymbol").textContent = z.zodiac.symbol;
+    }
 
-  // Show/hide astrology section
-  const aSection = document.getElementById("astrologySection");
-  if (aSection) aSection.style.display = d.show_astrology ? "block" : "none";
+    // Show/hide astrology section
+    const aSection = document.getElementById("astrologySection");
+    if (aSection) aSection.style.display = d.show_astrology ? "block" : "none";
+
+    document.getElementById("statusText").textContent = "Connected · " + (d.phase ? d.phase.phase_name : "");
+  } catch (e) {
+    console.error("loadState failed:", e);
+    const s = document.getElementById("statusText");
+    if (s) s.textContent = "Connection problem";
+  }
 }
 
 // ── Control handlers ────────────────────────────────────────────────────────
