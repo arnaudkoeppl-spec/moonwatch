@@ -1,3 +1,4 @@
 flask>=2.3
 ephem>=4.1
-pillow>=9.0   # preview.py only — not needed on the Pi
+pygame>=2.5
+pillow>=9.0   # only for resize_sprites.py, not needed on the Pi
