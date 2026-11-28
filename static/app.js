@@ -1,10 +1,14 @@
 /* app.js — wires every UI control to Flask API */
 
-const api = (route, data) => fetch(route, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(data)
-});
+const api = async (route, data) => {
+  const r = await fetch(route, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  await loadState(true);
+  return r;
+};
 
 let _lastKey = null;
 const _img = new Image();
@@ -13,14 +17,16 @@ function drawMoon(phaseKey) {
   _lastKey = phaseKey;
   const canvas = document.getElementById("moonCanvas");
   const ctx = canvas.getContext("2d");
-  _img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height);
-                        ctx.drawImage(_img, 0, 0, canvas.width, canvas.height); };
+  _img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(_img, 0, 0, canvas.width, canvas.height);
+  };
   _img.src = `/static/phases/${phaseKey}.png`;
 }
 
 // ── Load state from API ─────────────────────────────────────────────────────
-async function loadState() {
-  if (document.activeElement && document.activeElement.type === "range") return;
+async function loadState(force) {
+  if (force !== true && document.activeElement && document.activeElement.type === "range") return;
   try {
     const [stateRes, zodiacRes] = await Promise.all([
       fetch("/api/status"),
@@ -38,8 +44,8 @@ async function loadState() {
     document.getElementById("bVal").textContent       = d.brightness + "%";
     document.getElementById("nightStart").value       = d.night_start || "22:30";
     document.getElementById("dayStart").value         = d.day_start   || "07:00";
-    document.getElementById("nightBrightness").value  = d.night_brightness || 20;
-    document.getElementById("nbVal").textContent      = (d.night_brightness || 20) + "%";
+    document.getElementById("nightBrightness").value  = d.night_brightness;
+    document.getElementById("nbVal").textContent      = d.night_brightness + "%";
 
     // Palette
     document.querySelectorAll("[data-palette]").forEach(btn => {
@@ -64,6 +70,17 @@ async function loadState() {
       drawMoon(d.phase.phase_key);
     }
 
+    // Preview reflects real display state
+    const eff = d.effective_brightness;
+    const mc = document.getElementById("moonCanvas");
+    mc.style.filter  = `brightness(${eff / 100})`;
+    mc.style.opacity = eff > 0 ? 1 : 0;
+    document.getElementById("cornerSymbol").style.display = d.corner_sign ? "grid" : "none";
+    const modes = { moon_sign: "Moon + sign", moon_only: "Moon only", moon_time: "Moon + time" };
+    document.getElementById("displayModeLabel").textContent = modes[d.display_mode] || "";
+    document.getElementById("scheduleLabel").textContent =
+      `Night dim at ${d.night_start} · ${d.night_brightness}%`;
+
     // Astrology cards
     if (z.moon_phase) {
       document.getElementById("moonMeaningTitle").textContent = (z.moon_phase.label || "") + " — " + (z.moon_phase.tone || "");
@@ -82,7 +99,8 @@ async function loadState() {
     const aSection = document.getElementById("astrologySection");
     if (aSection) aSection.style.display = d.show_astrology ? "block" : "none";
 
-    document.getElementById("statusText").textContent = "Connected · " + (d.phase ? d.phase.phase_name : "");
+    document.getElementById("statusText").textContent =
+      "Connected · " + (d.phase ? d.phase.phase_name : "");
   } catch (e) {
     console.error("loadState failed:", e);
     const s = document.getElementById("statusText");
@@ -101,9 +119,9 @@ async function setBrightness(val) {
 async function saveSchedule() {
   const btn = document.getElementById("saveBtn");
   await api("/api/schedule", {
-    night_start:       document.getElementById("nightStart").value,
-    day_start:         document.getElementById("dayStart").value,
-    night_brightness:  parseInt(document.getElementById("nightBrightness").value),
+    night_start:      document.getElementById("nightStart").value,
+    day_start:        document.getElementById("dayStart").value,
+    night_brightness: parseInt(document.getElementById("nightBrightness").value),
   });
   btn.textContent = "Saved ✓";
   btn.classList.add("saved");
@@ -124,14 +142,10 @@ async function setDisplayMode(mode) {
 
 async function setCornerSign(enabled) { await api("/api/corner-sign", { enabled }); }
 
-async function setAstrology(enabled) {
-  await api("/api/astrology", { enabled });
-  const s = document.getElementById("astrologySection");
-  if (s) s.style.display = enabled ? "block" : "none";
-}
+async function setAstrology(enabled) { await api("/api/astrology", { enabled }); }
 
 async function setTransition(style) { await api("/api/transition", { style }); }
 
 // ── Init ─────────────────────────────────────────────────────────────────
-loadState();
-setInterval(loadState, 60000);
+loadState(true);
+setInterval(() => loadState(false), 60000);
