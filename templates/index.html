@@ -295,7 +295,7 @@
           <p id="moonMeaningLong" style="margin-top:.25rem;font-style:italic;opacity:.8"></p>
         </div>
         <div class="meaning-card">
-          <div class="eyebrow">Zodiac sign</div>
+          <div class="eyebrow">Moon in sign</div>
           <strong id="zodiacTitle">—</strong>
           <p id="zodiacShort"></p>
           <p id="zodiacLong" style="margin-top:.25rem;font-style:italic;opacity:.8"></p>
@@ -314,7 +314,7 @@
       <h2>Brightness & power</h2>
 
       <div class="tog-row">
-        <div><strong>Display on</strong><small><small>Turn the display on or off</small></small></div>
+        <div><strong>Display on</strong><small>Turn the display on or off</small></div>
         <button class="switch on" id="powerSwitch" onclick="this.classList.toggle('on'); setPower(this.classList.contains('on'))"></button>
       </div>
 
@@ -348,12 +348,12 @@
     <div class="card">
       <h2>Appearance</h2>
       <div class="tog-row">
-        <div><strong>Zodiac sign in corner</strong><small>Small symbol on the display</small></div>
+        <div><strong>Moon sign</strong><small>Show the moon's zodiac sign on the display</small></div>
         <button class="switch on" id="cornerSwitch"
           onclick="this.classList.toggle('on'); setCornerSign(this.classList.contains('on'))"></button>
       </div>
       <div class="tog-row">
-        <div><strong>Astrology text in app</strong><small>Meaning cards on the Tonight tab</small></div>
+        <div><strong>Astrology text</strong><small>Meaning text on the display and in this app</small></div>
         <button class="switch on" id="astrologySwitch"
           onclick="this.classList.toggle('on'); setAstrology(this.classList.contains('on'))"></button>
       </div>
@@ -405,8 +405,8 @@
         <span class="status-dot"></span>
       </div>
       <div class="tog-row">
-        <div><strong>Network</strong><small>moonphase.local</small></div>
-        <span style="font-size:.85rem;color:var(--primary);font-weight:700">WiFi ✓</span>
+        div><strong>Network</strong><small id="networkName">—</small></div>
+        <span style="font-size:.85rem;color:var(--primary);font-weight:700">Online ✓</span>
       </div>
       <div class="tog-row">
         <div><strong>Time sync</strong><small id="timeSyncLabel">System clock</small></div>

@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, request, jsonify, render_template
 
 from config import load_config, update_config
-from moon_renderer import get_phase_data
+from moon_renderer import get_phase_data, moon_sign_key
 
 log = logging.getLogger(__name__)
 app = Flask(__name__)
@@ -53,18 +53,8 @@ def _clamp(v, default):
         return default
 
 
-SIGNS = [((3,21),(4,19),"aries"),((4,20),(5,20),"taurus"),((5,21),(6,20),"gemini"),
-         ((6,21),(7,22),"cancer"),((7,23),(8,22),"leo"),((8,23),(9,22),"virgo"),
-         ((9,23),(10,22),"libra"),((10,23),(11,21),"scorpio"),((11,22),(12,21),"sagittarius"),
-         ((12,22),(1,19),"capricorn"),((1,20),(2,18),"aquarius"),((2,19),(3,20),"pisces")]
-
-
-def zodiac_key(tz):
-    t = datetime.datetime.now(ZoneInfo(tz)).date()
-    for (sm, sd), (em, ed), key in SIGNS:
-        if (t.month == sm and t.day >= sd) or (t.month == em and t.day <= ed):
-            return key
-    return "capricorn"
+def current_sign():
+    return ASTRO["zodiac_signs"].get(moon_sign_key(), {})
 
 
 # ── API ────────────────────────────────────────────────
@@ -81,33 +71,34 @@ def api_status():
 def api_display():
     cfg, phase = load_config(), cached_phase()
     now = datetime.datetime.now(ZoneInfo(cfg["timezone"]))
-    sign = ASTRO["zodiac_signs"].get(zodiac_key(cfg["timezone"]), {})
+    sign = current_sign()
     mp = ASTRO["moon_phases"].get(phase["phase_key"], {})
     return jsonify({
-        "phase_key":      phase["phase_key"],
-        "phase_name":     phase["phase_name"],
-        "illumination":   round(phase["illumination"] * 100),
-        "age_days":       round(phase["age_days"], 1),
-        "phase_tone":     mp.get("tone", ""),
-        "phase_meaning":  mp.get("meaning_short", ""),
-        "brightness":     effective_brightness(cfg),
-        "tint":           PALETTES.get(cfg["palette"], PALETTES["warm_ivory"]),
-        "mode":           cfg["display_mode"],
-        "corner_sign":    cfg["corner_sign"],
-        "show_astrology": cfg["show_astrology"],
+        "phase_key":       phase["phase_key"],
+        "phase_name":      phase["phase_name"],
+        "illumination":    round(phase["illumination"] * 100),
+        "age_days":        round(phase["age_days"], 1),
+        "phase_tone":      mp.get("tone", ""),
+        "phase_meaning":   mp.get("meaning_short", ""),
+        "brightness":      effective_brightness(cfg),
+        "tint":            PALETTES.get(cfg["palette"], PALETTES["warm_ivory"]),
+        "mode":            cfg["display_mode"],
+        "corner_sign":     cfg["corner_sign"],
+        "show_astrology":  cfg["show_astrology"],
         "show_phase_name": cfg["show_phase_name"],
-        "sign_symbol":    (sign.get("symbol") or "").replace("\ufe0f", ""),
-        "sign_label":     sign.get("label", ""),
-        "sign_element":   sign.get("element", ""),
-        "transition":     cfg["transition"],
-        "time":           now.strftime("%H:%M"),
+        "sign_symbol":     (sign.get("symbol") or "").replace("\ufe0f", ""),
+        "sign_label":      sign.get("label", ""),
+        "sign_element":    sign.get("element", ""),
+        "transition":      cfg["transition"],
+        "time":            now.strftime("%H:%M"),
     })
+
 
 @app.route("/api/zodiac")
 def api_zodiac():
-    cfg, phase = load_config(), cached_phase()
+    phase = cached_phase()
     return jsonify({"moon_phase": ASTRO["moon_phases"].get(phase["phase_key"], {}),
-                    "zodiac": ASTRO["zodiac_signs"].get(zodiac_key(cfg["timezone"]), {})})
+                    "zodiac": current_sign()})
 
 
 @app.route("/api/brightness", methods=["POST"])

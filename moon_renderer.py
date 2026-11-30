@@ -1,7 +1,10 @@
-"""moon_renderer.py — moon phase calculation (ephem)."""
+"""moon_renderer.py — moon phase and moon sign calculation (ephem)."""
 import math
 import datetime
 import ephem
+
+SIGN_KEYS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo",
+             "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"]
 
 
 def get_phase_data(when: datetime.datetime | None = None) -> dict:
@@ -28,6 +31,14 @@ def get_phase_data(when: datetime.datetime | None = None) -> dict:
         "phase_key":    phase_key,
         "age_days":     age_days,
     }
+
+
+def moon_sign_key(when: datetime.datetime | None = None) -> str:
+    target = ephem.Date(when) if when else ephem.now()
+    moon = ephem.Moon()
+    moon.compute(target, epoch=target)
+    lon = math.degrees(float(ephem.Ecliptic(moon).lon)) % 360
+    return SIGN_KEYS[int(lon // 30)]
 
 
 def _phase_info(illum: float, angle: float) -> tuple[str, str]:
