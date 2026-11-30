@@ -1,19 +1,48 @@
 import os, json, math, time, threading, urllib.request, pygame
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 URL = "http://localhost:5000/api/display"
-SPRITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "phases")
+SPRITES = os.path.join(HERE, "static", "phases")
 POLL_SECONDS = 5
 FPS = 20
-FONTS = "dejavusans,segoeuisymbol,symbola,arial"
+
+TEXT_FONTS = [
+    os.path.join(HERE, "fonts", "display.ttf"),
+    r"C:\Windows\Fonts\segoeuil.ttf",
+    r"C:\Windows\Fonts\georgia.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+SYM_FONTS = [
+    r"C:\Windows\Fonts\seguisym.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+]
+
+
+def load_font(paths, size):
+    for p in paths:
+        if os.path.exists(p):
+            return pygame.font.Font(p, size)
+    return pygame.font.Font(None, size)
+
 
 pygame.init()
 pygame.mouse.set_visible(False)
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 W, H = screen.get_size()
-box = int(min(W, H) * 0.84)
+box = int(H * 0.84)
 clock = pygame.time.Clock()
-sign_font = pygame.font.SysFont(FONTS, int(H * 0.09))
-time_font = pygame.font.SysFont(FONTS, int(H * 0.06))
+
+f_title = load_font(TEXT_FONTS, int(H * 0.085))
+f_info = load_font(TEXT_FONTS, int(H * 0.038))
+f_body = load_font(TEXT_FONTS, int(H * 0.036))
+f_time = load_font(TEXT_FONTS, int(H * 0.15))
+f_sign = load_font(TEXT_FONTS, int(H * 0.045))
+f_glyph = load_font(SYM_FONTS, int(H * 0.065))
+
+PANEL_X = int(W * 0.06)
+PANEL_W = int(W * 0.36)
 veil = pygame.Surface((W, H))
 veil.fill((0, 0, 0))
 base_cache = {}
@@ -26,8 +55,8 @@ def poll():
         try:
             with urllib.request.urlopen(URL, timeout=3) as r:
                 state = json.load(r)
-        except Exception:
-            pass
+        except Exception as e:
+            print("poll failed:", e, flush=True)
         time.sleep(POLL_SECONDS)
 
 
@@ -46,6 +75,71 @@ def base(key, tint):
         img.fill((*tint, 255), special_flags=pygame.BLEND_RGBA_MULT)
         base_cache[k] = img
     return base_cache[k]
+
+
+def wrap(text, font, width, max_lines=99):
+    lines, cur = [], ""
+    for w in text.split():
+        t = (cur + " " + w).strip()
+        if font.size(t)[0] <= width:
+            cur = t
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = lines[-1].rstrip(".,;") + "…"
+    return lines
+
+
+def text_block(lines, font, colour, line_gap=4):
+    surfs = [font.render(l, True, colour) for l in lines]
+    h = sum(s.get_height() for s in surfs) + line_gap * (len(surfs) - 1)
+    out = pygame.Surface((PANEL_W, max(h, 1)), pygame.SRCALPHA)
+    y = 0
+    for s in surfs:
+        out.blit(s, (0, y))
+        y += s.get_height() + line_gap
+    return out
+
+
+def build_panel(s, col, muted):
+    items = []
+    if s.get("show_phase_name", True):
+        items.append((text_block(wrap(s["phase_name"], f_title, PANEL_W, 2), f_title, col), 0))
+        rule = pygame.Surface((int(W * 0.05), 2))
+        rule.fill(muted)
+        items.append((rule, int(H * 0.025)))
+        info = f'{s["illumination"]}% illuminated  ·  day {s["age_days"]}'
+        items.append((text_block([info], f_info, muted), int(H * 0.025)))
+
+    if s.get("corner_sign") and s.get("sign_label"):
+        g = f_glyph.render(s["sign_symbol"], True, col)
+        n = f_sign.render(f'{s["sign_label"]}  ·  {s["sign_element"]}', True, col)
+        row = pygame.Surface((PANEL_W, max(g.get_height(), n.get_height())), pygame.SRCALPHA)
+        row.blit(g, (0, 0))
+        row.blit(n, (g.get_width() + 14, (row.get_height() - n.get_height()) // 2))
+        items.append((row, int(H * 0.045)))
+
+    if s.get("show_astrology") and s.get("phase_meaning"):
+        items.append((text_block(wrap(s["phase_meaning"], f_body, PANEL_W, 4), f_body, muted, 6),
+                      int(H * 0.03)))
+
+    if s["mode"] == "moon_time":
+        items.append((text_block([s["time"]], f_time, col), int(H * 0.05)))
+    return items
+
+
+def draw_panel(items):
+    total = sum(i[0].get_height() + i[1] for i in items)
+    y = (H - total) // 2
+    for surf, gap in items:
+        y += gap
+        screen.blit(surf, (PANEL_X, y))
+        y += surf.get_height()
 
 
 def quit_requested():
@@ -68,8 +162,7 @@ while not quit_requested():
         tint = tuple(s["tint"])
         target = float(s["brightness"])
         trans = s["transition"]
-        show_time = s["mode"] == "moon_time"
-        show_sign = bool(s["corner_sign"]) and s["mode"] in ("moon_sign", "moon_time") and s["sign_symbol"]
+        has_panel = s["mode"] != "moon_only"
 
         if cur_key is None or trans == "static":
             cur_key, prev_key, alpha, cur_b = s["phase_key"], None, 255.0, target
@@ -87,30 +180,34 @@ while not quit_requested():
         if trans == "pulse" and cur_b > 0:
             shown_b = max(0.0, min(100.0, cur_b * (1 + 0.08 * math.sin(2 * math.pi * (time.time() - t0) / 6))))
 
-        sig = (cur_key, prev_key, int(alpha), int(shown_b), tint, show_sign,
-               s["sign_symbol"], show_time, s["time"])
+        sig = (cur_key, prev_key, int(alpha), int(shown_b), json.dumps(s, sort_keys=True))
         if sig != last_sig:
             last_sig = sig
             screen.fill((0, 0, 0))
             if shown_b > 0:
-                cy = H // 2 - (int(H * 0.03) if show_time else 0)
+                cx = int(W * 0.70) if has_panel else W // 2
+                cy = H // 2
                 if prev_key:
                     p = base(prev_key, tint)
                     p.set_alpha(255)
-                    screen.blit(p, p.get_rect(center=(W // 2, cy)))
+                    screen.blit(p, p.get_rect(center=(cx, cy)))
                 img = base(cur_key, tint)
                 img.set_alpha(int(alpha))
-                screen.blit(img, img.get_rect(center=(W // 2, cy)))
-                col = tuple(int(c * t / 255) for c, t in zip((235, 225, 195), tint))
-                if show_sign:
-                    g = sign_font.render(s["sign_symbol"], True, col)
-                    screen.blit(g, g.get_rect(topright=(W - int(W * 0.03), int(H * 0.04))))
-                if show_time:
-                    t = time_font.render(s["time"], True, col)
-                    screen.blit(t, t.get_rect(midbottom=(W // 2, H - int(H * 0.025))))
+                screen.blit(img, img.get_rect(center=(cx, cy)))
+
+                if has_panel:
+                    col = tuple(int(c * t / 255) for c, t in zip((240, 232, 210), tint))
+                    muted = tuple(int(c * 0.62) for c in col)
+                    draw_panel(build_panel(s, col, muted))
+
                 veil.set_alpha(int(255 * (1 - shown_b / 100)))
                 screen.blit(veil, (0, 0))
             pygame.display.flip()
+    elif last_sig != "wait":
+        last_sig = "wait"
+        screen.fill((0, 0, 0))
+        screen.blit(f_info.render("waiting for server...", True, (200, 200, 200)), (40, 40))
+        pygame.display.flip()
     clock.tick(FPS)
 
 pygame.quit()

@@ -82,17 +82,26 @@ def api_display():
     cfg, phase = load_config(), cached_phase()
     now = datetime.datetime.now(ZoneInfo(cfg["timezone"]))
     sign = ASTRO["zodiac_signs"].get(zodiac_key(cfg["timezone"]), {})
+    mp = ASTRO["moon_phases"].get(phase["phase_key"], {})
     return jsonify({
-        "phase_key":   phase["phase_key"],
-        "brightness":  effective_brightness(cfg),
-        "tint":        PALETTES.get(cfg["palette"], PALETTES["warm_ivory"]),
-        "mode":        cfg["display_mode"],
-        "corner_sign": cfg["corner_sign"],
-        "sign_symbol": (sign.get("symbol") or "").replace("\ufe0f", ""),
-        "transition":  cfg["transition"],
-        "time":        now.strftime("%H:%M"),
+        "phase_key":      phase["phase_key"],
+        "phase_name":     phase["phase_name"],
+        "illumination":   round(phase["illumination"] * 100),
+        "age_days":       round(phase["age_days"], 1),
+        "phase_tone":     mp.get("tone", ""),
+        "phase_meaning":  mp.get("meaning_short", ""),
+        "brightness":     effective_brightness(cfg),
+        "tint":           PALETTES.get(cfg["palette"], PALETTES["warm_ivory"]),
+        "mode":           cfg["display_mode"],
+        "corner_sign":    cfg["corner_sign"],
+        "show_astrology": cfg["show_astrology"],
+        "show_phase_name": cfg["show_phase_name"],
+        "sign_symbol":    (sign.get("symbol") or "").replace("\ufe0f", ""),
+        "sign_label":     sign.get("label", ""),
+        "sign_element":   sign.get("element", ""),
+        "transition":     cfg["transition"],
+        "time":           now.strftime("%H:%M"),
     })
-
 
 @app.route("/api/zodiac")
 def api_zodiac():
