@@ -1,4 +1,6 @@
-"""moon_renderer.py — moon phase and moon sign calculation (ephem)."""
+"""moon_renderer.py - moon phase and moon sign calculation (ephem)."""
+from __future__ import annotations
+
 import math
 import datetime
 import ephem
@@ -7,8 +9,16 @@ SIGN_KEYS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo",
              "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"]
 
 
+def _to_ephem(when: datetime.datetime | None):
+    if when is None:
+        return ephem.now()
+    if when.tzinfo is not None:
+        when = when.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return ephem.Date(when)
+
+
 def get_phase_data(when: datetime.datetime | None = None) -> dict:
-    target = ephem.Date(when) if when else ephem.now()
+    target = _to_ephem(when)
 
     moon = ephem.Moon()
     moon.compute(target)
@@ -26,19 +36,19 @@ def get_phase_data(when: datetime.datetime | None = None) -> dict:
     phase_name, phase_key = _phase_info(illumination, phase_angle)
     return {
         "illumination": illumination,
-        "phase_angle":  phase_angle,
-        "phase_name":   phase_name,
-        "phase_key":    phase_key,
-        "age_days":     age_days,
+        "phase_angle": phase_angle,
+        "phase_name": phase_name,
+        "phase_key": phase_key,
+        "age_days": age_days,
     }
 
 
 def moon_sign_key(when: datetime.datetime | None = None) -> str:
-    target = ephem.Date(when) if when else ephem.now()
+    target = _to_ephem(when)
     moon = ephem.Moon()
     moon.compute(target, epoch=target)
-    lon = math.degrees(float(ephem.Ecliptic(moon).lon)) % 360
-    return SIGN_KEYS[int(lon // 30)]
+    lon = math.degrees(float(ephem.Ecliptic(moon, epoch=target).lon)) % 360
+    return SIGN_KEYS[int(lon // 30) % 12]
 
 
 def _phase_info(illum: float, angle: float) -> tuple[str, str]:

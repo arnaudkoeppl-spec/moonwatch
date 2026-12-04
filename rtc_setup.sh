@@ -1,32 +1,20 @@
 #!/usr/bin/env bash
-# rtc_setup.sh — enables the DS3231 RTC so the Pi keeps time without internet
-# Run once as root: sudo bash rtc_setup.sh
-set -e
+# rtc_setup.sh - enable a DS3231 RTC. Run once: sudo bash rtc_setup.sh
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 
-echo "Enabling DS3231 RTC…"
+if [ -f /boot/firmware/config.txt ]; then CFG=/boot/firmware/config.txt; else CFG=/boot/config.txt; fi
+echo "Using $CFG"
 
-# Enable I2C in /boot/config.txt
-if ! grep -q "dtparam=i2c_arm=on" /boot/config.txt; then
-    echo "dtparam=i2c_arm=on" >> /boot/config.txt
-fi
+grep -q '^dtparam=i2c_arm=on' "$CFG" || printf '\n[all]\ndtparam=i2c_arm=on\n' >> "$CFG"
+grep -q '^dtoverlay=i2c-rtc,ds3231' "$CFG" || printf '\n[all]\ndtoverlay=i2c-rtc,ds3231\n' >> "$CFG"
 
-# Load the DS3231 overlay
-if ! grep -q "dtoverlay=i2c-rtc,ds3231" /boot/config.txt; then
-    echo "dtoverlay=i2c-rtc,ds3231" >> /boot/config.txt
-fi
-
-# Remove the fake hwclock (it conflicts with the real one)
-apt-get remove -y fake-hwclock 2>/dev/null || true
+apt-get remove -y fake-hwclock || true
+systemctl disable fake-hwclock 2>/dev/null || true
 update-rc.d -f fake-hwclock remove 2>/dev/null || true
 
-# Fix /lib/udev/hwclock-set to not skip the RTC
-sed -i '/if \[ -e \/run\/systemd\/system \]/,/fi/s/^/#/' \
-    /lib/udev/hwclock-set 2>/dev/null || true
+if [ -f /lib/udev/hwclock-set ]; then
+    sed -i '/if \[ -e \/run\/systemd\/system \]/,/fi/s/^\([^#]\)/#\1/' /lib/udev/hwclock-set
+fi
 
-echo ""
-echo "✓ RTC enabled. Please reboot the Pi now:"
-echo "  sudo reboot"
-echo ""
-echo "After reboot, set the RTC clock once (while connected to internet):"
-echo "  sudo hwclock -w"
-echo "From then on, the Pi will keep correct time even without WiFi."
+echo "RTC enabled. Reboot, then once while online: sudo hwclock -w"

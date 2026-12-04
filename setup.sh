@@ -1,61 +1,74 @@
 #!/usr/bin/env bash
-# setup.sh — run once on the Pi as root: sudo bash setup.sh
-set -e
+# setup.sh - run from the cloned repo on the Pi:  sudo bash setup.sh
+set -euo pipefail
 
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  Moon Phase Watch — Setup"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo: sudo bash setup.sh"; exit 1; }
 
-# ── System packages ────────────────────────────────────────────────────────
+APP_USER="${SUDO_USER:-pi}"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT=80
+
+echo "== Moonwatch setup: user=$APP_USER dir=$APP_DIR port=$PORT =="
+
 apt-get update -y
-apt-get install -y python3-pip python3-dev git \
-    libatlas-base-dev avahi-daemon libnss-mdns
+apt-get install -y python3-flask python3-ephem python3-pygame \
+    fonts-dejavu-core avahi-daemon libnss-mdns git
 
-# ── Python packages ────────────────────────────────────────────────────────
-pip3 install flask ephem apscheduler
-
-# ── rpi-rgb-led-matrix library ────────────────────────────────────────────
-if [ ! -d /opt/rpi-rgb-led-matrix ]; then
-    git clone https://github.com/hzeller/rpi-rgb-led-matrix.git /opt/rpi-rgb-led-matrix
-fi
-cd /opt/rpi-rgb-led-matrix
-make build-python PYTHON=$(which python3)
-pip3 install -e bindings/python
-
-# ── Hostname (for moonphase.local mDNS) ───────────────────────────────────
 hostnamectl set-hostname moonphase
-sed -i 's/127\.0\.1\.1.*/127.0.1.1\tmoonphase/' /etc/hosts
-systemctl enable avahi-daemon
-systemctl start  avahi-daemon
+if grep -q '^127\.0\.1\.1' /etc/hosts; then
+    sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tmoonphase/' /etc/hosts
+else
+    echo -e "127.0.1.1\tmoonphase" >> /etc/hosts
+fi
+systemctl enable --now avahi-daemon
 
-# ── Copy project files ─────────────────────────────────────────────────────
-DEST=/home/pi/moonphase
-mkdir -p "$DEST"
-cp -r "$(dirname "$0")"/* "$DEST"/
-chown -R pi:pi "$DEST"
+usermod -aG video,render,input "$APP_USER"
+chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 
-# ── systemd service ────────────────────────────────────────────────────────
-cat > /etc/systemd/system/moonphase.service << 'EOF'
+cat > /etc/systemd/system/moonwatch-web.service <<EOF
 [Unit]
-Description=Moon Phase Watch
-After=network.target
+Description=Moonwatch web server
+After=network-online.target
+Wants=network-online.target
 
 [Service]
-Type=simple
+User=$APP_USER
+WorkingDirectory=$APP_DIR
+Environment=MOONWATCH_PORT=$PORT
+Environment=PYTHONUNBUFFERED=1
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ExecStart=/usr/bin/python3 $APP_DIR/main.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+cat > /etc/systemd/system/moonwatch-kiosk.service <<EOF
+[Unit]
+Description=Moonwatch HDMI kiosk
+After=moonwatch-web.service
+Wants=moonwatch-web.service
+
+[Service]
 User=root
-WorkingDirectory=/home/pi/moonphase
-ExecStart=/usr/bin/python3 /home/pi/moonphase/main.py
-Restart=on-failure
-RestartSec=5
+WorkingDirectory=$APP_DIR
+Environment=MOONWATCH_PORT=$PORT
+Environment=SDL_VIDEODRIVER=kmsdrm
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 $APP_DIR/kiosk.py
+Restart=always
+RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable moonphase
-systemctl start  moonphase
+systemctl enable --now moonwatch-web moonwatch-kiosk
 
-echo ""
-echo "✓ Done! The moon phase display will start automatically on every boot."
-echo "  Open http://moonphase.local on your phone to control brightness & schedule."
+echo
+echo "Done. Phone: http://moonphase.local  (same WiFi)"
+echo "Logs: journalctl -u moonwatch-web -f   |   journalctl -u moonwatch-kiosk -f"
